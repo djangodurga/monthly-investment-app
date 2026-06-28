@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investment Compounder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      color: #fff;
+      padding: 24px 16px 48px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .header h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #f7971e, #ffd200, #21d4fd, #b721ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p { color: #aaa; margin-top: 6px; font-size: 1rem; }
+
+    /* ── Card ── */
+    .card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 28px 32px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 24px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card h2 .icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+
+    /* ── Grid inputs ── */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+
+    .field label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: #9fa8c7;
+      margin-bottom: 7px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: .97rem;
+      outline: none;
+      transition: border-color .2s, background .2s;
+      appearance: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: #b721ff;
+      background: rgba(183, 33, 255, 0.12);
+    }
+    .field select option { background: #24243e; color: #fff; }
+
+    .input-wrap { position: relative; }
+    .input-wrap .prefix {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      color: #f7971e; font-weight: 700; font-size: 1rem; pointer-events: none;
+    }
+    .input-wrap input { padding-left: 28px; }
+
+    /* ── Calculate button ── */
+    .btn-calc {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      margin-top: 24px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: .03em;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(247,151,30,.4); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* ── Summary tiles ── */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .tile {
+      border-radius: 16px;
+      padding: 20px 18px;
+      text-align: center;
+    }
+    .tile .label { font-size: .73rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; opacity: .75; margin-bottom: 8px; }
+    .tile .value { font-size: 1.55rem; font-weight: 800; }
+    .tile .sub { font-size: .78rem; opacity: .6; margin-top: 4px; }
+
+    .tile-1 { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1.5px solid #f7971e55; }
+    .tile-1 .value { color: #f7971e; }
+    .tile-2 { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1.5px solid #21d4fd55; }
+    .tile-2 .value { color: #21d4fd; }
+    .tile-3 { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1.5px solid #b721ff55; }
+    .tile-3 .value { color: #b721ff; }
+    .tile-4 { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1.5px solid #39ff1455; }
+    .tile-4 .value { color: #39ff14; }
+
+    /* ── Chart ── */
+    .chart-wrap { position: relative; height: 280px; margin: 8px 0 20px; }
+    canvas#growthChart { width: 100% !important; height: 100% !important; }
+
+    /* ── Table ── */
+    .table-scroll { overflow-x: auto; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead th {
+      padding: 12px 14px;
+      text-align: right;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.07);
+      color: #9fa8c7;
+    }
+    thead th:first-child { text-align: left; }
+    tbody tr { border-bottom: 1px solid rgba(255,255,255,0.06); transition: background .15s; }
+    tbody tr:hover { background: rgba(255,255,255,0.05); }
+    tbody td { padding: 11px 14px; text-align: right; }
+    tbody td:first-child { text-align: left; font-weight: 600; }
+    .highlight-row { background: rgba(183,33,255,0.12) !important; }
+
+    /* ── Progress bar inside table ── */
+    .bar-cell { min-width: 100px; }
+    .bar-bg { background: rgba(255,255,255,0.08); border-radius: 4px; height: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #f7971e, #b721ff); }
+
+    /* ── Hidden until calculated ── */
+    .results { display: none; }
+
+    /* ── Responsive ── */
+    @media(max-width: 520px) {
+      .header h1 { font-size: 1.7rem; }
+      .card { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>💰 Investment Compounder</h1>
+    <p>See how your wealth grows with the magic of compounding</p>
+  </div>
+
+  <!-- Inputs Card -->
+  <div class="card">
+    <h2><span class="icon" style="background:#f7971e22;">📥</span> Investment Parameters</h2>
+    <div class="grid">
+
+      <div class="field">
+        <label>Initial Investment (₹)</label>
+        <div class="input-wrap">
+          <span class="prefix">₹</span>
+          <input type="number" id="principal" value="1000000" min="0" step="1000" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Contribution Amount (₹)</label>
+        <div class="input-wrap">
+          <span class="prefix">₹</span>
+          <input type="number" id="contribution" value="10000" min="0" step="500" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Contribution Frequency</label>
+        <select id="contribFreq">
+          <option value="12">Monthly</option>
+          <option value="4">Quarterly</option>
+          <option value="2">Semi-Annual</option>
+          <option value="1">Annual</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Annual Interest Rate (%)</label>
+        <input type="number" id="rate" value="12" min="0" max="100" step="0.1" />
+      </div>
+
+      <div class="field">
+        <label>Compounding Frequency</label>
+        <select id="compFreq">
+          <option value="12">Monthly</option>
+          <option value="4">Quarterly</option>
+          <option value="2">Semi-Annual</option>
+          <option value="1" selected>Annual</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Investment Duration (Years)</label>
+        <input type="number" id="years" value="20" min="1" max="50" step="1" />
+      </div>
+
+    </div>
+    <button class="btn-calc" onclick="calculate()">⚡ Calculate Growth</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <!-- Summary tiles -->
+    <div class="tiles" id="tiles"></div>
+
+    <!-- Chart -->
+    <div class="card">
+      <h2><span class="icon" style="background:#21d4fd22;">📈</span> Growth Over Time</h2>
+      <div class="chart-wrap">
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <h2><span class="icon" style="background:#b721ff22;">📋</span> Year-by-Year Breakdown</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Total Invested</th>
+              <th>Interest Earned</th>
+              <th>Total Value</th>
+              <th>Growth %</th>
+              <th class="bar-cell">Progress</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+</div><!-- /app -->
+
+<script>
+  function fmt(n) {
+    if (n >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr';
+    if (n >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L';
+    return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  }
+
+  function fmtShort(n) {
+    if (n >= 1e7) return (n / 1e7).toFixed(2) + ' Cr';
+    if (n >= 1e5) return (n / 1e5).toFixed(2) + ' L';
+    return (n / 1000).toFixed(1) + 'K';
+  }
+
+  function calculate() {
+    const P        = parseFloat(document.getElementById('principal').value)    || 0;
+    const contrib  = parseFloat(document.getElementById('contribution').value) || 0;
+    const cf       = parseInt(document.getElementById('contribFreq').value);   // times per year
+    const r        = parseFloat(document.getElementById('rate').value) / 100;
+    const n        = parseInt(document.getElementById('compFreq').value);      // compounding per year
+    const years    = parseInt(document.getElementById('years').value);
+
+    const ratePerPeriod = r / n;  // interest per compounding period
+
+    const rows = [];
+    let balance = P;
+    let totalContributed = P;
+
+    for (let yr = 1; yr <= years; yr++) {
+      // Simulate each compounding period within the year
+      const periodsPerYear = n;
+      for (let p = 1; p <= periodsPerYear; p++) {
+        // Apply interest
+        balance *= (1 + ratePerPeriod);
+        // Add contributions that fall in this compounding sub-period
+        const contribsThisPeriod = cf / n;  // might be fractional; we'll use proportional
+        balance += contrib * contribsThisPeriod;
+        totalContributed += contrib * contribsThisPeriod;
+      }
+      rows.push({
+        year: yr,
+        invested: totalContributed,
+        interest: balance - totalContributed,
+        value: balance
+      });
+    }
+
+    const finalValue    = rows[rows.length - 1].value;
+    const totalInvested = rows[rows.length - 1].invested;
+    const totalInterest = finalValue - totalInvested;
+    const growthPct     = ((finalValue - totalInvested) / totalInvested * 100);
+
+    // Tiles
+    document.getElementById('tiles').innerHTML = `
+      <div class="tile tile-1">
+        <div class="label">Total Invested</div>
+        <div class="value">${fmt(totalInvested)}</div>
+        <div class="sub">Principal + Contributions</div>
+      </div>
+      <div class="tile tile-2">
+        <div class="label">Interest Earned</div>
+        <div class="value">${fmt(totalInterest)}</div>
+        <div class="sub">Pure compounding gains</div>
+      </div>
+      <div class="tile tile-3">
+        <div class="label">Final Corpus</div>
+        <div class="value">${fmt(finalValue)}</div>
+        <div class="sub">After ${years} years</div>
+      </div>
+      <div class="tile tile-4">
+        <div class="label">Total Growth</div>
+        <div class="value">${growthPct.toFixed(1)}%</div>
+        <div class="sub">Return on investment</div>
+      </div>
+    `;
+
+    // Table
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    rows.forEach(row => {
+      const pct = ((row.value - P) / (finalValue - P + 0.001) * 100).toFixed(1);
+      const growthOnInvested = ((row.value - row.invested) / row.invested * 100).toFixed(1);
+      const isLast = row.year === years;
+      tbody.innerHTML += `
+        <tr class="${isLast ? 'highlight-row' : ''}">
+          <td>Year ${row.year}</td>
+          <td>${fmt(row.invested)}</td>
+          <td style="color:#21d4fd">${fmt(row.interest)}</td>
+          <td style="color:#f7971e;font-weight:700">${fmt(row.value)}</td>
+          <td style="color:#39ff14">${growthOnInvested}%</td>
+          <td class="bar-cell">
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </td>
+        </tr>`;
+    });
+
+    // Chart
+    drawChart(rows, finalValue);
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ── Canvas chart ── */
+  let chartInstance = null;
+  function drawChart(rows, maxVal) {
+    const canvas = document.getElementById('growthChart');
+    const ctx    = canvas.getContext('2d');
+
+    // HiDPI
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width  = rect.width  * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const PAD = { top: 20, right: 20, bottom: 40, left: 64 };
+    const cW = W - PAD.left - PAD.right;
+    const cH = H - PAD.top  - PAD.bottom;
+
+    // Gridlines
+    const gridLines = 5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth   = 1;
+    for (let i = 0; i <= gridLines; i++) {
+      const y = PAD.top + cH - (i / gridLines) * cH;
+      ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cW, y); ctx.stroke();
+      // Label
+      ctx.fillStyle = '#9fa8c7';
+      ctx.font      = '11px Segoe UI, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtShort(maxVal * i / gridLines), PAD.left - 6, y + 4);
+    }
+
+    // X labels
+    const step = Math.ceil(rows.length / 10);
+    ctx.fillStyle  = '#9fa8c7';
+    ctx.font       = '11px Segoe UI, sans-serif';
+    ctx.textAlign  = 'center';
+    rows.forEach((row, i) => {
+      if (i % step === 0 || i === rows.length - 1) {
+        const x = PAD.left + (i / (rows.length - 1)) * cW;
+        ctx.fillText('Yr ' + row.year, x, H - PAD.bottom + 16);
+      }
+    });
+
+    function xOf(i) { return PAD.left + (i / (rows.length - 1)) * cW; }
+    function yOf(v) { return PAD.top  + cH - (v / maxVal) * cH; }
+
+    // Fill: interest area
+    const gradInterest = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + cH);
+    gradInterest.addColorStop(0, 'rgba(183,33,255,0.45)');
+    gradInterest.addColorStop(1, 'rgba(183,33,255,0.05)');
+
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOf(rows[0].value));
+    rows.forEach((r, i) => ctx.lineTo(xOf(i), yOf(r.value)));
+    ctx.lineTo(xOf(rows.length - 1), yOf(0));
+    ctx.lineTo(xOf(0), yOf(0));
+    ctx.closePath();
+    ctx.fillStyle = gradInterest;
+    ctx.fill();
+
+    // Fill: invested area
+    const gradInvested = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + cH);
+    gradInvested.addColorStop(0, 'rgba(247,151,30,0.55)');
+    gradInvested.addColorStop(1, 'rgba(247,151,30,0.08)');
+
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOf(rows[0].invested));
+    rows.forEach((r, i) => ctx.lineTo(xOf(i), yOf(r.invested)));
+    ctx.lineTo(xOf(rows.length - 1), yOf(0));
+    ctx.lineTo(xOf(0), yOf(0));
+    ctx.closePath();
+    ctx.fillStyle = gradInvested;
+    ctx.fill();
+
+    // Line: total value
+    ctx.beginPath();
+    rows.forEach((r, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(r.value)) : ctx.lineTo(xOf(i), yOf(r.value)));
+    ctx.strokeStyle = '#b721ff';
+    ctx.lineWidth   = 2.5;
+    ctx.stroke();
+
+    // Line: invested
+    ctx.beginPath();
+    rows.forEach((r, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(r.invested)) : ctx.lineTo(xOf(i), yOf(r.invested)));
+    ctx.strokeStyle = '#f7971e';
+    ctx.lineWidth   = 2;
+    ctx.stroke();
+
+    // Legend
+    const legendItems = [
+      { color: '#b721ff', label: 'Total Value' },
+      { color: '#f7971e', label: 'Amount Invested' },
+    ];
+    let lx = PAD.left + 10;
+    legendItems.forEach(item => {
+      ctx.fillStyle   = item.color;
+      ctx.fillRect(lx, PAD.top - 4, 18, 3);
+      ctx.fillStyle   = '#ccc';
+      ctx.font        = '12px Segoe UI, sans-serif';
+      ctx.textAlign   = 'left';
+      ctx.fillText(item.label, lx + 22, PAD.top + 4);
+      lx += 140;
+    });
+  }
+
+  // Auto-calculate on load
+  window.addEventListener('load', calculate);
+  // Recalculate on Enter key
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+</script>
+</body>
+</html>
